@@ -36,6 +36,10 @@ class ViewController: UIViewController {
     // *** UNCOMMENT THE LINE BELOW FOR APPROOV SECRETS PROTECTION (and comment the line above) ***
     // let apiSecretKey = "shapes_api_key_placeholder"
 
+    // Sent on every request so the Shapes API can count each quickstart
+    let quickstartHeaderName = "X-Approov-Quickstart"
+    let quickstartID = "quickstart-ios-swift-asynchttpclient"
+
     deinit {
         // Make sure the http client is shut down when we're done with it.
         httpClient.shutdown({error in /* ignore any errors as we are shutting down the view */})
@@ -54,7 +58,7 @@ class ViewController: UIViewController {
      */
     @IBAction func checkHello() {
         Task() {
-            let helloURL = URL(string: "https://shapes.approov.io/v1/hello")!
+            let helloURL = URL(string: "https://shapes.approov.io/hello")!
 
             // Display busy screen
             DispatchQueue.main.async {
@@ -64,7 +68,9 @@ class ViewController: UIViewController {
 
             let message: String
             let image: UIImage?
-            let request = HTTPClientRequest(url: helloURL.absoluteString)
+            var request = HTTPClientRequest(url: helloURL.absoluteString)
+            request.headers.add(name: apiKeyHeaderName, value: apiSecretKey)
+            request.headers.add(name: quickstartHeaderName, value: quickstartID)
             do {
                 let response = try await httpClient.execute(request, timeout: .seconds(30))
                 if response.status == .ok {
@@ -127,6 +133,7 @@ class ViewController: UIViewController {
             let image: UIImage?
             var request = HTTPClientRequest(url: shapesURL.absoluteString)
             request.headers.add(name: apiKeyHeaderName, value: apiSecretKey)
+            request.headers.add(name: quickstartHeaderName, value: quickstartID)
             do {
                 let response = try await httpClient.execute(request, timeout: .seconds(30))
                 if response.status == .ok {
@@ -196,6 +203,7 @@ class ViewController: UIViewController {
         do {
             var request = try HTTPClient.Request(url: shapesURL.absoluteString, method: .GET)
             request.headers.add(name: apiKeyHeaderName, value: apiSecretKey)
+            request.headers.add(name: quickstartHeaderName, value: quickstartID)
 
             httpClient.execute(request: request).whenComplete { result in
                 let message: String
