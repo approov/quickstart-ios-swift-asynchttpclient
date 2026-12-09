@@ -27,7 +27,7 @@ class ViewController: UIViewController {
     // *** UNCOMMENT THE LINE BELOW FOR APPROOV (and comment the line above) ***
     // let httpClient: ApproovHTTPClient = ApproovHTTPClient(eventLoopGroupProvider: .createNew)
 
-    // API key for https://shapes.approov.io/v1/shapes and https://shapes.approov.io/v3/shapes
+    // API key for https://shapes.approov.io/v1/shapes, /v3/shapes and /v5/shapes
     let apiKeyHeaderName = "Api-Key"
     let apiSecretKey = "yXClypapWNHIifHUWmBIyPFAm"
     // *** UNCOMMENT THE LINE BELOW FOR APPROOV SECRETS PROTECTION (and comment the line above) ***
@@ -37,6 +37,8 @@ class ViewController: UIViewController {
     let shapesURL = URL(string: "https://shapes.approov.io/v1/shapes")!
     // *** UNCOMMENT THE LINE BELOW FOR APPROOV API PROTECTION (and comment the line above) ***
     // let shapesURL = URL(string: "https://shapes.approov.io/v3/shapes")!
+    // *** UNCOMMENT THE LINE BELOW FOR APPROOV USING INSTALLATION MESSAGE SIGNING (and comment the lines above) ***
+    // let shapesURL = URL(string: "https://shapes.approov.io/v5/shapes")!
 
     // Sent on every request in the X-Approov-Quickstart header
     let quickstartID = "quickstart-ios-swift-asynchttpclient"
@@ -60,6 +62,10 @@ class ViewController: UIViewController {
         // try! ApproovService.initialize(config: "<enter-your-config-string-here>")
         // *** UNCOMMENT THE LINE BELOW FOR APPROOV SECRETS PROTECTION ***
         // ApproovService.addSubstitutionHeader(header: apiKeyHeaderName, prefix: nil)
+        // *** UNCOMMENT THE LINES BELOW FOR APPROOV USING INSTALLATION MESSAGE SIGNING ***
+        // ApproovService.setServiceMutator(
+        //     ApproovDefaultMessageSigning().setDefaultFactory(
+        //         ApproovDefaultMessageSigning.generateDefaultSignatureParametersFactory()))
 
         // Set up the screen
         shapesView.configure(subtitle: "Swift · AsyncHTTPClient", shapesPath: shapesClient.shapesURL.path)

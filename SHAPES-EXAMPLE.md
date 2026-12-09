@@ -146,6 +146,42 @@ If you still don't get a valid shape then there are some things you can try. Rem
 * Also, you can use a debugger and get valid Approov tokens on any device if you [mark the signing certificate as being for development](https://approov.io/docs/latest/approov-usage-documentation/#development-app-signing-certificates).
 * Inspect any exceptions for additional information
 
+## SHAPES APP WITH INSTALLATION MESSAGE SIGNING
+
+This section adds [installation message signing](https://docs.approov.io/operations/message-signing/installation/) on top of the Approov token. Each request is signed with a key that is unique to the app install and never leaves the device. The `https://shapes.approov.io/v5/shapes` endpoint checks the Approov token and the signature. Start from the app with Approov API protection, as set up above.
+
+1. In `ViewController.swift`, comment out the `v3/shapes` line and uncomment the `v5/shapes` line at line 41:
+
+```swift
+// *** UNCOMMENT THE LINE BELOW FOR APPROOV USING INSTALLATION MESSAGE SIGNING (and comment the lines above) ***
+let shapesURL = URL(string: "https://shapes.approov.io/v5/shapes")!
+```
+
+2. Uncomment the message signing lines at lines 65-68 in `viewDidLoad`. They set a service mutator on `ApproovService` that adds the signature to each request with an Approov token:
+
+```swift
+// *** UNCOMMENT THE LINES BELOW FOR APPROOV USING INSTALLATION MESSAGE SIGNING ***
+ApproovService.setServiceMutator(
+    ApproovDefaultMessageSigning().setDefaultFactory(
+        ApproovDefaultMessageSigning.generateDefaultSignatureParametersFactory()))
+```
+
+3. Turn on installation message signing for your account, so that the Approov token carries the public key of the install:
+
+```
+approov policy -setInstallPubKey on
+```
+
+> Note that this command requires an [admin role](https://approov.io/docs/latest/approov-usage-documentation/#account-access-roles).
+
+4. Run the app again and tap `Get shape`. You should see this (or another shape):
+
+<p>
+    <img src="readme-images/shape-signed.png" width="256" title="Shape Signed">
+</p>
+
+The app gets a valid Approov token and the request has a valid signature. The meter fills Signature when the response says that the install signature was valid. If message signing is off for your account, the API still returns a shape, and the meter says that the requests are not signed. Without the lines from step 2, the API rejects the request because it has no signature.
+
 ## SHAPES APP WITH SECRETS PROTECTION
 
 This section provides an illustration of an alternative option for Approov protection if you are not able to modify the backend to add an Approov token check. We continue to use `https://shapes.approov.io/v1/shapes/` that simply checks for an API key, so please revert the changes to the code so it uses `https://shapes.approov.io/v1/shapes/` in ViewController.swift at line 116.
