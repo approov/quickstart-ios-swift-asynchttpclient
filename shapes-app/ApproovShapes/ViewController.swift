@@ -22,9 +22,6 @@ import UIKit
 
 
 class ViewController: UIViewController {
-    
-    @IBOutlet weak var statusImageView: UIImageView!
-    @IBOutlet weak var statusTextView: UILabel!
 
     let httpClient = HTTPClient(eventLoopGroupProvider: .createNew)
     // *** UNCOMMENT THE LINE BELOW FOR APPROOV (and comment the line above) ***
@@ -63,25 +60,32 @@ class ViewController: UIViewController {
         // try! ApproovService.initialize(config: "<enter-your-config-string-here>")
         // *** UNCOMMENT THE LINE BELOW FOR APPROOV SECRETS PROTECTION ***
         // ApproovService.addSubstitutionHeader(header: apiKeyHeaderName, prefix: nil)
+
+        // Set up the screen
+        shapesView.configure(subtitle: "Swift · AsyncHTTPClient", shapesPath: shapesClient.shapesURL.path)
+        shapesView.helloButton.addTarget(self, action: #selector(checkHello), for: .touchUpInside)
+        shapesView.shapeButton.addTarget(self, action: #selector(checkShape), for: .touchUpInside)
     }
+
+    // The screen, from Main.storyboard (see ShapesView.swift)
+    var shapesView: ShapesView { return view as! ShapesView }
 
     /*
      * Check unprotected hello endpoint
      */
-    @IBAction func checkHello() {
+    @objc func checkHello() {
         let started = shapesClient.sayHello { result in
-            self.show(result)
+            self.shapesView.show(result)
         }
         if started {
-            statusImageView.image = UIImage(named: "approov")
-            statusTextView.text = "Checking connectivity..."
+            shapesView.showLoading(path: ShapesClient.helloURL.path, from: shapesView.helloButton)
         }
     }
 
     /*
      * Check Approov-protected shapes endpoint
      */
-    @IBAction func checkShape() {
+    @objc func checkShape() {
         checkShapeAsyncAwait()
         /*
          * EITHER
@@ -99,11 +103,10 @@ class ViewController: UIViewController {
      */
     func checkShapeAsyncAwait() {
         let started = shapesClient.getShape(using: .asyncAwait) { result in
-            self.show(result)
+            self.shapesView.show(result)
         }
         if started {
-            statusImageView.image = UIImage(named: "approov")
-            statusTextView.text = "Checking app authenticity (async/await)..."
+            shapesView.showLoading(path: shapesClient.shapesURL.path, from: shapesView.shapeButton)
         }
     }
 
@@ -112,24 +115,10 @@ class ViewController: UIViewController {
      */
     func checkShapeEventLoopFuture() {
         let started = shapesClient.getShape(using: .eventLoopFuture) { result in
-            self.show(result)
+            self.shapesView.show(result)
         }
         if started {
-            statusImageView.image = UIImage(named: "approov")
-            statusTextView.text = "Checking app authenticity (background task)..."
+            shapesView.showLoading(path: shapesClient.shapesURL.path, from: shapesView.shapeButton)
         }
-    }
-
-    // Show the result of a request
-    func show(_ result: ShapesResult) {
-        switch result.stage {
-        case .hello:
-            statusImageView.image = UIImage(named: "hello")
-        case .shape(let kind):
-            statusImageView.image = UIImage(named: kind.name)
-        default:
-            statusImageView.image = UIImage(named: "confused")
-        }
-        statusTextView.text = "\(result.pill): \(result.title)"
     }
 }
