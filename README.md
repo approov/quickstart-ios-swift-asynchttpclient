@@ -11,7 +11,9 @@ Note that the minimum requirement is iOS 13. You cannot use Approov in apps that
 The included iOS sample targets iOS 15 or later and uses the scene-based lifecycle required for apps built with the iOS 27 SDK and run on iOS 27. The sample deployment target matches Xcode 27’s supported range.
 
 ## ADDING APPROOV SERVICE DEPENDENCY
-The Approov integration is available via the [`Swift Package Manager`](https://developer.apple.com/documentation/swift_packages/adding_package_dependencies_to_your_app). This allows inclusion into a project by first removing the existing dependency on `AsyncHTTPClient` from the project and then adding a dependency on the `ApproovAsyncHTTPClient` package in Xcode through the `File -> AddPackages...` menu item or in the project's `Package Dependency` section. In the search box of the add packages dialog enter the url of the git repository `https://github.com/approov/approov-service-ios-swift-asynchttpclient.git`, then choose `Exact Version`.
+The Approov integration is available via the [`Swift Package Manager`](https://developer.apple.com/documentation/swift_packages/adding_package_dependencies_to_your_app). This allows inclusion into a project by first removing the existing dependency on `AsyncHTTPClient` from the project and then adding a dependency on the `ApproovAsyncHTTPClient` package in Xcode through the `File -> AddPackages...` menu item or in the project's `Package Dependency` section. In the search box of the add packages dialog enter the url of the git repository `https://github.com/approov/approov-service-ios-swift-asynchttpclient.git`, then choose `Exact Version` and enter `3.7.0`.
+
+This quickstart is tested with `ApproovAsyncHTTPClient` 3.7.0, the latest release, which uses the Approov iOS SDK 3.7.0. If you upgrade from 3.5.x, read the [upgrade notes](https://github.com/approov/approov-service-ios-swift-asynchttpclient/blob/3.7.0/README.md#upgrading-from-35x).
 
 ![Add Package Dependency](readme-images/add-package-repository.png)
 
@@ -21,7 +23,7 @@ The `ApproovAsyncHTTPClient` package is actually an open source wrapper layer th
 The `ApproovHTTPClient` class mimics the interface of the `HTTPClient` class from the `AsyncHTTPClient` package, but includes an additional ApproovSDK attestation call. The simplest way to use the `ApproovAsyncHTTPClient` package is to import  `ApproovAsyncHTTPClient`, then find and replace all the `HTTPClient` with `ApproovHTTPClient`.
 
 ```swift
-try! ApproovService.initialize("<enter-your-config-string-here>")
+try! ApproovService.initialize(config: "<enter-your-config-string-here>")
 let httpClient: ApproovHTTPClient = ApproovHTTPClient(eventLoopGroupProvider: .createNew)
 ```
 
@@ -40,6 +42,13 @@ The `ApproovService` functions may throw specific errors to provide additional i
 * `pinningError` is a certificate error
 * `configurationError` a configuration feature is disabled or wrongly configured (e.g. attempting to initialize with different configuration from a previous initialization)
 * `initializationFailure` the ApproovService failed to be initialized
+
+A request through `ApproovHTTPClient` can also fail with a `URLError`:
+
+* `URLError(.serverCertificateUntrusted)` when the connection fails the Approov pinning check
+* `URLError(.unknown)` when `ApproovHTTPClient` cannot protect the request, for example a client set up with a proxy. Its message starts with `ApproovService:`.
+
+See [errors your app can see](https://github.com/approov/approov-service-ios-swift-asynchttpclient/blob/3.7.0/ADVANCED.md#errors-your-app-can-see) for the details.
 
 ## CHECKING IT WORKS
 Initially you won't have set which API domains to protect, so the ApproovService implementation will not add anything. It will have called Approov though and made contact with the Approov cloud service. You will see logging from Approov saying `unknown URL`.

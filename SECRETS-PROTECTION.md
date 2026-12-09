@@ -77,7 +77,7 @@ do {
 > **IMPORTANT:** The secrets obtained should only ever be communicated externally from the app over channels using the Approov networking stack and which have been added as protected API domains. If not then it is possible for them to be intercepted by a Man-in-the-Middle (MitM) attack.
 
 ## HANDLING REJECTIONS
-If the app is not recognized as being valid by Approov then an `ApproovError` type exception is thrown from the network request and the API call is not completed. The secret value will never be communicated to the app in this case.
+If the app is not recognized as being valid by Approov then the secret value is never communicated to the app. A header or query parameter substitution that fails does not stop the request: the status name, such as `REJECTED`, replaces the placeholder, and your API rejects the request. `fetchSecureString` throws an `ApproovError` instead.
 
 If the `ApproovError` is of type `ApproovError.rejectionError`, it contains an `ARC` value which should provide more information regarding a possible reason for the failure, as explained in [Attestation Response Code](https://approov.io/docs/latest/approov-usage-documentation/#attestation-response-code). It would be possible to provide more information about the status of the device without revealing any details to the user.
 
@@ -137,15 +137,6 @@ This causes the `Bearer` prefix to be stripped before doing the lookup for the s
 In addition to secret values defined in the Approov cloud, it is also possible to get and set secure string values independently for each app instance. These are never communicated to the Approov cloud service, but are encrypted at rest using keys which can only be retrieved by passing apps. You can use this feature to protect user authorization tokens issued to individual apps or other sensitive customer data, for instance.
 
 App instance secure strings can be set and retrived using the [secret fetching code](#obtaining-the-secret-explicitly). You can define a new value for a given secret name by passing a value in the second parameter of `fetchSecureString`, rather than `nil`. An empty string may be used to delete the secure string completely.
-
-### Prefetching
-If you wish to reduce the latency associated with substituting the first secret, then make this call immediately after initializing `ApproovService`:
-
-```swift
-ApproovService.prefetch()
-```
-
-This initiates the process of fetching the required information as a background task, so that it is available immediately when subsequently needed. Note the information will automatically expire after approximately 5 minutes.
 
 ### Prechecking
 You may wish to do an early check in your app to present a warning to the user if it is not going to be able to access secrets because it fails the attestation process. Here is an example of calling the appropriate method in `ApproovService`:

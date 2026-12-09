@@ -53,11 +53,10 @@ See [using a development key](https://approov.io/docs/latest/approov-usage-docum
 The default header name of `Approov-Token` can be changed as follows:
 
 ```swift
-ApproovService.approovTokenHeaderAndPrefix.approovTokenHeader = "Authorization "
-ApproovService.approovTokenHeaderAndPrefix.approovTokenPrefix = "Bearer"
+ApproovService.setTokenHeader(header: "Authorization", prefix: "Bearer ")
 ```
 
-The first assignment changes is the new header name and the second a prefix to be added to the Approov token. This is primarily for integrations where the Approov Token JWT might need to be prefixed with `Bearer` and passed in the `Authorization` header.
+The first parameter is the new header name and the second a prefix to be added to the Approov token. This is primarily for integrations where the Approov Token JWT might need to be prefixed with `Bearer` and passed in the `Authorization` header.
 
 ### Token Binding
 If want to use [Token Binding](https://approov.io/docs/latest/approov-usage-documentation/#token-binding) then set the header holding the value to be used for binding as follows:
@@ -67,15 +66,6 @@ ApproovService.bindHeader = "Authorization"
 ```
 
 In this case the value of the `Authorization` header holds the token value to be bound. This only needs to be called once. On subsequent requests the value of the specified header is read and its value set as the token binding value. Note that you should select a header whose value does not typically change from request to request, as each change requires a new Approov token to be fetched.
-
-### Prefetching
-If you wish to reduce the latency associated with fetching the first Approov token, then make this call immediately after initializing `ApproovService`:
-
-```swift
-ApproovService.prefetch()
-```
-
-This initiates the process of fetching an Approov token as a background task, so that a cached token is available immediately when subsequently needed, or at least the fetch time is reduced. Note that there is no point in performing a prefetch if you are using token binding.
 
 ### Prechecking
 You may wish to do an early check in your app to present a warning to the user if it is not going to be able to obtain valid Approov tokens because it fails the attestation process. Here is an example of calling the appropriate method in `ApproovService`:
