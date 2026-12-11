@@ -2,7 +2,7 @@
 
 This quickstart is written specifically for native iOS apps that you wish to protect with Approov and that are written in Swift, making API calls using [`AsyncHTTPClient`](https://github.com/swift-server/async-http-client), an HTTP Client library built on top of SwiftNIO. If this is not your situation then please check if there is a more relevant quickstart guide available.
 
-This page provides all the steps for integrating Approov into your app. Additionally, a step-by-step tutorial guide using our [Shapes App Example](https://github.com/approov/quickstart-ios-swift-asynchttpclient/blob/master/SHAPES-EXAMPLE.md) is also available.
+This page provides all the steps for integrating Approov into your app. Additionally, a step-by-step tutorial guide using our [Shapes App Example](https://github.com/approov/quickstart-ios-swift-asynchttpclient/blob/main/SHAPES-EXAMPLE.md) is also available.
 
 To follow this guide you should have received an onboarding email for a trial or paid Approov account.
 
@@ -11,7 +11,9 @@ Note that the minimum requirement is iOS 13. You cannot use Approov in apps that
 The included iOS sample targets iOS 15 or later and uses the scene-based lifecycle required for apps built with the iOS 27 SDK and run on iOS 27. The sample deployment target matches Xcode 27’s supported range.
 
 ## ADDING APPROOV SERVICE DEPENDENCY
-The Approov integration is available via the [`Swift Package Manager`](https://developer.apple.com/documentation/swift_packages/adding_package_dependencies_to_your_app). This allows inclusion into a project by first removing the existing dependency on `AsyncHTTPClient` from the project and then adding a dependency on the `ApproovAsyncHTTPClient` package in Xcode through the `File -> AddPackages...` menu item or in the project's `Package Dependency` section. In the search box of the add packages dialog enter the url of the git repository `https://github.com/approov/approov-service-ios-swift-asynchttpclient.git`, then choose `Exact Version`.
+The Approov integration is available via the [`Swift Package Manager`](https://developer.apple.com/documentation/swift_packages/adding_package_dependencies_to_your_app). This allows inclusion into a project by first removing the existing dependency on `AsyncHTTPClient` from the project and then adding a dependency on the `ApproovAsyncHTTPClient` package in Xcode through the `File -> AddPackages...` menu item or in the project's `Package Dependency` section. In the search box of the add packages dialog enter the url of the git repository `https://github.com/approov/approov-service-ios-swift-asynchttpclient.git`, then choose `Exact Version` and enter `3.7.0`.
+
+This quickstart is tested with `ApproovAsyncHTTPClient` 3.7.0, the latest release, which uses the Approov iOS SDK 3.7.0. If you upgrade from 3.5.x, read the [upgrade notes](https://github.com/approov/approov-service-ios-swift-asynchttpclient/blob/3.7.0/README.md#upgrading-from-35x).
 
 ![Add Package Dependency](readme-images/add-package-repository.png)
 
@@ -21,7 +23,7 @@ The `ApproovAsyncHTTPClient` package is actually an open source wrapper layer th
 The `ApproovHTTPClient` class mimics the interface of the `HTTPClient` class from the `AsyncHTTPClient` package, but includes an additional ApproovSDK attestation call. The simplest way to use the `ApproovAsyncHTTPClient` package is to import  `ApproovAsyncHTTPClient`, then find and replace all the `HTTPClient` with `ApproovHTTPClient`.
 
 ```swift
-try! ApproovService.initialize("<enter-your-config-string-here>")
+try! ApproovService.initialize(config: "<enter-your-config-string-here>")
 let httpClient: ApproovHTTPClient = ApproovHTTPClient(eventLoopGroupProvider: .createNew)
 ```
 
@@ -41,6 +43,13 @@ The `ApproovService` functions may throw specific errors to provide additional i
 * `configurationError` a configuration feature is disabled or wrongly configured (e.g. attempting to initialize with different configuration from a previous initialization)
 * `initializationFailure` the ApproovService failed to be initialized
 
+A request through `ApproovHTTPClient` can also fail with a `URLError`:
+
+* `URLError(.serverCertificateUntrusted)` when the connection fails the Approov pinning check
+* `URLError(.unknown)` when `ApproovHTTPClient` cannot protect the request, for example a client set up with a proxy. Its message starts with `ApproovService:`.
+
+See [errors your app can see](https://github.com/approov/approov-service-ios-swift-asynchttpclient/blob/3.7.0/ADVANCED.md#errors-your-app-can-see) for the details.
+
 ## CHECKING IT WORKS
 Initially you won't have set which API domains to protect, so the ApproovService implementation will not add anything. It will have called Approov though and made contact with the Approov cloud service. You will see logging from Approov saying `unknown URL`.
 
@@ -49,11 +58,11 @@ Your Approov onboarding email should contain a link allowing you to access [Live
 ## NEXT STEPS
 To actually protect your APIs and/or secrets there are some further steps. Approov provides two different options for protection:
 
-* [API PROTECTION](https://github.com/approov/quickstart-ios-swift-asynchttpclient/blob/master/API-PROTECTION.md): You should use this if you control the backend API(s) being protected and are able to modify them to ensure that a valid Approov token is being passed by the app. An [Approov Token](https://approov.io/docs/latest/approov-usage-documentation/#approov-tokens) is short lived crytographically signed JWT proving the authenticity of the call.
+* [API PROTECTION](https://github.com/approov/quickstart-ios-swift-asynchttpclient/blob/main/API-PROTECTION.md): You should use this if you control the backend API(s) being protected and are able to modify them to ensure that a valid Approov token is being passed by the app. An [Approov Token](https://approov.io/docs/latest/approov-usage-documentation/#approov-tokens) is short lived crytographically signed JWT proving the authenticity of the call.
 
-* [SECRETS PROTECTION](https://github.com/approov/quickstart-ios-swift-asynchttpclient/blob/master/SECRETS-PROTECTION.md): This allows app secrets, including API keys for 3rd party services, to be protected so that they no longer need to be included in the released app code. These secrets are only made available to valid apps at runtime.
+* [SECRETS PROTECTION](https://github.com/approov/quickstart-ios-swift-asynchttpclient/blob/main/SECRETS-PROTECTION.md): This allows app secrets, including API keys for 3rd party services, to be protected so that they no longer need to be included in the released app code. These secrets are only made available to valid apps at runtime.
 
 Note that it is possible to use both approaches side-by-side in the same app.
 
-See [REFERENCE](https://github.com/approov/quickstart-ios-swift-asynchttpclient/blob/master/REFERENCE.md) for a complete list of all of the `ApproovService` methods.
+See [REFERENCE](https://github.com/approov/quickstart-ios-swift-asynchttpclient/blob/main/REFERENCE.md) for a complete list of all of the `ApproovService` methods.
 

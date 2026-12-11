@@ -22,19 +22,34 @@ import UIKit
 
 
 class ViewController: UIViewController {
-    
-    @IBOutlet weak var statusImageView: UIImageView!
-    @IBOutlet weak var statusTextView: UILabel!
 
     let httpClient = HTTPClient(eventLoopGroupProvider: .createNew)
     // *** UNCOMMENT THE LINE BELOW FOR APPROOV (and comment the line above) ***
     // let httpClient: ApproovHTTPClient = ApproovHTTPClient(eventLoopGroupProvider: .createNew)
 
-    // API key for https://shapes.approov.io/v1/shapes and https://shapes.approov.io/v3/shapes
+    // API key for https://shapes.approov.io/v1/shapes, /v3/shapes and /v5/shapes
     let apiKeyHeaderName = "Api-Key"
     let apiSecretKey = "yXClypapWNHIifHUWmBIyPFAm"
     // *** UNCOMMENT THE LINE BELOW FOR APPROOV SECRETS PROTECTION (and comment the line above) ***
     // let apiSecretKey = "shapes_api_key_placeholder"
+
+    // URL for shapes API
+    let shapesURL = URL(string: "https://shapes.approov.io/v1/shapes")!
+    // *** UNCOMMENT THE LINE BELOW FOR APPROOV API PROTECTION (and comment the line above) ***
+    // let shapesURL = URL(string: "https://shapes.approov.io/v3/shapes")!
+    // *** UNCOMMENT THE LINE BELOW FOR APPROOV USING INSTALLATION MESSAGE SIGNING (and comment the lines above) ***
+    // let shapesURL = URL(string: "https://shapes.approov.io/v5/shapes")!
+
+    // Sent on every request in the X-Approov-Quickstart header
+    let quickstartID = "quickstart-ios-swift-asynchttpclient"
+
+    // Makes the requests and reads the results (see ShapesClient.swift)
+    lazy var shapesClient = ShapesClient(
+        httpClient: httpClient,
+        shapesURL: shapesURL,
+        apiKeyHeader: apiKeyHeaderName,
+        apiKey: apiSecretKey,
+        quickstartID: quickstartID)
 
     deinit {
         // Make sure the http client is shut down when we're done with it.
@@ -47,54 +62,36 @@ class ViewController: UIViewController {
         // try! ApproovService.initialize(config: "<enter-your-config-string-here>")
         // *** UNCOMMENT THE LINE BELOW FOR APPROOV SECRETS PROTECTION ***
         // ApproovService.addSubstitutionHeader(header: apiKeyHeaderName, prefix: nil)
+        // *** UNCOMMENT THE LINES BELOW FOR APPROOV USING INSTALLATION MESSAGE SIGNING ***
+        // ApproovService.setServiceMutator(
+        //     ApproovDefaultMessageSigning().setDefaultFactory(
+        //         ApproovDefaultMessageSigning.generateDefaultSignatureParametersFactory()))
+
+        // Set up the screen
+        shapesView.configure(subtitle: "Swift · AsyncHTTPClient", shapesPath: shapesClient.shapesURL.path)
+        shapesView.helloButton.addTarget(self, action: #selector(checkHello), for: .touchUpInside)
+        shapesView.shapeButton.addTarget(self, action: #selector(checkShape), for: .touchUpInside)
     }
+
+    // The screen, from Main.storyboard (see ShapesView.swift)
+    var shapesView: ShapesView { return view as! ShapesView }
 
     /*
      * Check unprotected hello endpoint
      */
-    @IBAction func checkHello() {
-        Task() {
-            let helloURL = URL(string: "https://shapes.approov.io/v1/hello")!
-
-            // Display busy screen
-            DispatchQueue.main.async {
-                self.statusImageView.image = UIImage(named: "approov")
-                self.statusTextView.text = "Checking connectivity..."
-            }
-
-            let message: String
-            let image: UIImage?
-            let request = HTTPClientRequest(url: helloURL.absoluteString)
-            do {
-                let response = try await httpClient.execute(request, timeout: .seconds(30))
-                if response.status == .ok {
-                    // successful http response
-                    message = "\(response.status.code): OK"
-                    image = UIImage(named: "hello")
-                } else {
-                    // unexpected http response
-                    message = "\(response.status.code): \(response.status.reasonPhrase)"
-                    image = UIImage(named: "confused")
-                }
-            } catch {
-                // other networking failure
-                message = "Networking error: \(error.localizedDescription)"
-                image = UIImage(named: "confused")
-            }
-            NSLog("\(helloURL): \(message)")
-
-            // Display the image on screen using the main queue
-            DispatchQueue.main.async {
-                self.statusImageView.image = image
-                self.statusTextView.text = message
-            }
+    @objc func checkHello() {
+        let started = shapesClient.sayHello { result in
+            self.shapesView.show(result)
+        }
+        if started {
+            shapesView.showLoading(path: ShapesClient.helloURL.path, from: shapesView.helloButton)
         }
     }
 
     /*
      * Check Approov-protected shapes endpoint
      */
-    @IBAction func checkShape() {
+    @objc func checkShape() {
         checkShapeAsyncAwait()
         /*
          * EITHER
@@ -110,157 +107,24 @@ class ViewController: UIViewController {
     /*
      * Check Approov-protected shapes endpoint using Swift concurrency async/await
      */
-    @IBAction func checkShapeAsyncAwait() {
-        Task() {
-            // URL for shapes API
-            let shapesURL = URL(string: "https://shapes.approov.io/v1/shapes")!
-            // *** UNCOMMENT THE LINE BELOW FOR APPROOV API PROTECTION (and comment the line above) ***
-            // let shapesURL = URL(string: "https://shapes.approov.io/v3/shapes")!
-
-            // Display busy screen
-            DispatchQueue.main.async {
-                self.statusImageView.image = UIImage(named: "approov")
-                self.statusTextView.text = "Checking app authenticity (async/await)..."
-            }
-
-            let message: String
-            let image: UIImage?
-            var request = HTTPClientRequest(url: shapesURL.absoluteString)
-            request.headers.add(name: apiKeyHeaderName, value: apiSecretKey)
-            do {
-                let response = try await httpClient.execute(request, timeout: .seconds(30))
-                if response.status == .ok {
-                    // Successful http response
-                    let data = try await response.body.collect(upTo: 1024 * 1024) // 1 MB
-                        // Unmarshal the JSON response
-                        do {
-                        let jsonObject = try JSONSerialization.jsonObject(with: data, options: [])
-                            let jsonDict = jsonObject as? [String: Any]
-                            let shape = (jsonDict!["shape"] as? String)!.lowercased()
-                            switch shape {
-                            case "circle":
-                            message = "\(response.status.code): Approoved!"
-                                image = UIImage(named: "Circle")
-                            case "rectangle":
-                            message = "\(response.status.code): Approoved!"
-                                image = UIImage(named: "Rectangle")
-                            case "square":
-                            message = "\(response.status.code): Approoved!"
-                                image = UIImage(named: "Square")
-                            case "triangle":
-                            message = "\(response.status.code): Approoved!"
-                                image = UIImage(named: "Triangle")
-                            default:
-                            message = "\(response.status.code): Approoved: unknown shape '\(shape)'"
-                                image = UIImage(named: "confused")
-                            }
-                        } catch {
-                        message = "\(response.status.code): Invalid JSON from Shapes response"
-                            image = UIImage(named: "confused")
-                        }
-                    } else {
-                        // Unexpected http response
-                        message = "\(response.status.code): \(response.status.reasonPhrase)"
-                            image = UIImage(named: "confused")
-                    }
-            } catch {
-                // Other networking failure
-                message = "Networking error: \(error.localizedDescription)"
-                image = UIImage(named: "confused")
-            }
-            NSLog("\(shapesURL): \(message)")
-
-            // Display the image on screen using the main queue
-            DispatchQueue.main.async {
-                self.statusImageView.image = image
-                self.statusTextView.text = message
-            }
+    func checkShapeAsyncAwait() {
+        let started = shapesClient.getShape(using: .asyncAwait) { result in
+            self.shapesView.show(result)
+        }
+        if started {
+            shapesView.showLoading(path: shapesClient.shapesURL.path, from: shapesView.shapeButton)
         }
     }
 
     /*
-     * Check Approov-protected shapes endpoint using
+     * Check Approov-protected shapes endpoint using a SwiftNIO EventLoopFuture
      */
-    @IBAction func checkShapeEventLoopFuture() {
-        // URL for shapes API
-        let shapesURL = URL(string: "https://shapes.approov.io/v1/shapes")!
-        // *** UNCOMMENT THE LINE BELOW FOR APPROOV API PROTECTION (and comment the line above) ***
-        // let shapesURL = URL(string: "https://shapes.approov.io/v3/shapes")!
-
-        // Display busy screen
-        DispatchQueue.main.async {
-            self.statusImageView.image = UIImage(named: "approov")
-            self.statusTextView.text = "Checking app authenticity (background task)..."
+    func checkShapeEventLoopFuture() {
+        let started = shapesClient.getShape(using: .eventLoopFuture) { result in
+            self.shapesView.show(result)
         }
-
-        do {
-            var request = try HTTPClient.Request(url: shapesURL.absoluteString, method: .GET)
-            request.headers.add(name: apiKeyHeaderName, value: apiSecretKey)
-
-            httpClient.execute(request: request).whenComplete { result in
-                let message: String
-                let image: UIImage?
-                switch result {
-                case .failure(let error):
-                    // process error
-                    // Other networking failure
-                    message = "Networking error: \(error.localizedDescription)"
-                    image = UIImage(named: "confused")
-                case .success(let response):
-                    if response.status == .ok {
-                        // handle response
-                        // Successful http response
-                        let data = response.body! // 1 MB
-                            // Unmarshal the JSON response
-                            do {
-                            let jsonObject = try JSONSerialization.jsonObject(with: data, options: [])
-                                let jsonDict = jsonObject as? [String: Any]
-                                let shape = (jsonDict!["shape"] as? String)!.lowercased()
-                                switch shape {
-                                case "circle":
-                                message = "\(response.status.code): Approoved!"
-                                    image = UIImage(named: "Circle")
-                                case "rectangle":
-                                message = "\(response.status.code): Approoved!"
-                                    image = UIImage(named: "Rectangle")
-                                case "square":
-                                message = "\(response.status.code): Approoved!"
-                                    image = UIImage(named: "Square")
-                                case "triangle":
-                                message = "\(response.status.code): Approoved!"
-                                    image = UIImage(named: "Triangle")
-                                default:
-                                message = "\(response.status.code): Approoved: unknown shape '\(shape)'"
-                                    image = UIImage(named: "confused")
-                                }
-                            } catch {
-                            message = "\(response.status.code): Invalid JSON from Shapes response"
-                                image = UIImage(named: "confused")
-                            }
-                    } else {
-                        // handle remote error
-                        // Unexpected http response
-                        message = "\(response.status.code): \(response.status.reasonPhrase)"
-                            image = UIImage(named: "confused")
-                    }
-                }
-                NSLog("\(shapesURL): \(message)")
-                // Display the image on screen using the main queue
-                DispatchQueue.main.async {
-                    self.statusImageView.image = image
-                    self.statusTextView.text = message
-                }
-            }
-        } catch {
-            // Other failure
-            let message = "Error: \(error.localizedDescription)"
-            NSLog("\(shapesURL): \(message)")
-            // Display the image on screen using the main queue
-            DispatchQueue.main.async {
-                self.statusImageView.image = UIImage(named: "confused")
-                self.statusTextView.text = message
-            }
+        if started {
+            shapesView.showLoading(path: shapesClient.shapesURL.path, from: shapesView.shapeButton)
         }
     }
-
 }
