@@ -15,30 +15,27 @@
 // COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 // OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-// *** UNCOMMENT THE LINE BELOW FOR APPROOV ***
-// import ApproovAsyncHTTPClient
 import AsyncHTTPClient
 import UIKit
 
+// *** STEP 4: UNCOMMENT THE LINE BELOW TO ADD APPROOV ***
+//import ApproovAsyncHTTPClient
 
 class ViewController: UIViewController {
-
+    // *** STEP 6: COMMENT OUT THE LINE BELOW ***
     let httpClient = HTTPClient(eventLoopGroupProvider: .createNew)
-    // *** UNCOMMENT THE LINE BELOW FOR APPROOV (and comment the line above) ***
-    // let httpClient: ApproovHTTPClient = ApproovHTTPClient(eventLoopGroupProvider: .createNew)
 
-    // API key for https://shapes.approov.io/v1/shapes, /v3/shapes and /v5/shapes
-    let apiKeyHeaderName = "Api-Key"
-    let apiSecretKey = "yXClypapWNHIifHUWmBIyPFAm"
-    // *** UNCOMMENT THE LINE BELOW FOR APPROOV SECRETS PROTECTION (and comment the line above) ***
-    // let apiSecretKey = "shapes_api_key_placeholder"
+    // *** STEP 6: UNCOMMENT THE LINE BELOW TO SEND REQUESTS THROUGH APPROOV ***
+    //let httpClient: ApproovHTTPClient = ApproovHTTPClient(eventLoopGroupProvider: .createNew)
 
-    // URL for shapes API
+    // STEP 7: change v1 to v3. STEP 8: change v3 to v5. STEP 9: change back to v1.
     let shapesURL = URL(string: "https://shapes.approov.io/v1/shapes")!
-    // *** UNCOMMENT THE LINE BELOW FOR APPROOV API PROTECTION (and comment the line above) ***
-    // let shapesURL = URL(string: "https://shapes.approov.io/v3/shapes")!
-    // *** UNCOMMENT THE LINE BELOW FOR APPROOV USING INSTALLATION MESSAGE SIGNING (and comment the lines above) ***
-    // let shapesURL = URL(string: "https://shapes.approov.io/v5/shapes")!
+
+    // The header that carries the API key for /v1/shapes, /v3/shapes and /v5/shapes
+    let apiKeyHeaderName = "Api-Key"
+
+    // STEP 9: replace the API key with shapes_api_key_placeholder
+    let apiSecretKey = "yXClypapWNHIifHUWmBIyPFAm"
 
     // Sent on every request in the X-Approov-Quickstart header
     let quickstartID = "quickstart-ios-swift-asynchttpclient"
@@ -58,14 +55,22 @@ class ViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        // *** UNCOMMENT THE LINE BELOW FOR APPROOV ***
-        // try! ApproovService.initialize(config: "<enter-your-config-string-here>")
-        // *** UNCOMMENT THE LINE BELOW FOR APPROOV SECRETS PROTECTION ***
-        // ApproovService.addSubstitutionHeader(header: apiKeyHeaderName, prefix: nil)
-        // *** UNCOMMENT THE LINES BELOW FOR APPROOV USING INSTALLATION MESSAGE SIGNING ***
-        // ApproovService.setServiceMutator(
-        //     ApproovDefaultMessageSigning().setDefaultFactory(
-        //         ApproovDefaultMessageSigning.generateDefaultSignatureParametersFactory()))
+
+        // *** STEP 4: UNCOMMENT THE LINE BELOW AND ADD YOUR CONFIG STRING ***
+        //try! ApproovService.initialize(config: "<enter-your-config-string-here>")
+
+        // *** STEP 5: UNCOMMENT THE LINE BELOW AND ADD YOUR DEV KEY ***
+        #if DEBUG
+        //ApproovService.setDevKey(devKey: "<enter-your-dev-key-here>")
+        #endif
+
+        // *** STEP 8: UNCOMMENT THE LINES BELOW TO SIGN EACH REQUEST ***
+        //ApproovService.setServiceMutator(
+        //    ApproovDefaultMessageSigning().setDefaultFactory(
+        //        ApproovDefaultMessageSigning.generateDefaultSignatureParametersFactory()))
+
+        // *** STEP 9: UNCOMMENT THE LINE BELOW TO PROTECT THE API KEY ***
+        //ApproovService.addSubstitutionHeader(header: apiKeyHeaderName, prefix: nil)
 
         // Set up the screen
         shapesView.configure(subtitle: "Swift · AsyncHTTPClient", shapesPath: shapesClient.shapesURL.path)

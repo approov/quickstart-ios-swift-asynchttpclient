@@ -335,7 +335,7 @@ final class ShapesClient {
 
     static func notSetUp(message: String) -> ShapesResult {
         return notSent(stage: .rejected, tone: .error, title: "Approov isn't set up correctly", body: message,
-                       hint: "Check the Approov setup steps in this quickstart's README: the config string, and that the SDK starts before the first request.")
+                       hint: "Check step 4 of the tutorial: the config string, and that Approov is initialized before the first request.")
     }
 
     static func notSent(stage: StageGraphic, tone: ResultTone, title: String, body: String, hint: String) -> ShapesResult {
